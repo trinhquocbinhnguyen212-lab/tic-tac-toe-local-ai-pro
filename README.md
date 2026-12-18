@@ -1,6 +1,6 @@
 # Tic Tac Toe — 3×3, 4×4, 5×5 vs a local AI
 
-Open `index.html`, or run `node server.js` and open index.html (this also saves learning into `learned/`).
+Open `index.html`, or run `node server.js` and open 'index.html' (this also saves learning into `learned/`).
 
 | Mode | Win | Model (4 layers, 256 wide) | Parameters |
 |---|---|---|---|
