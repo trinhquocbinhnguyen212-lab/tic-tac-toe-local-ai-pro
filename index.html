@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tic Tac Toe — AI Bot</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="bg-blob bg-blob-1"></div>
+  <div class="bg-blob bg-blob-2"></div>
+
+  <main class="app">
+    <header class="topbar">
+      <h1 class="logo">Tic&nbsp;Tac&nbsp;<span>Toe</span></h1>
+    </header>
+
+    <section class="scores" aria-label="Score">
+      <div class="score-card">
+        <div class="score-label">You</div>
+        <div class="score-value" id="scoreHuman">0</div>
+      </div>
+      <div class="score-card score-card-draw">
+        <div class="score-label">Draws</div>
+        <div class="score-value" id="scoreDraw">0</div>
+      </div>
+      <div class="score-card">
+        <div class="score-label">Bot</div>
+        <div class="score-value" id="scoreBot">0</div>
+      </div>
+    </section>
+
+    <section class="modes" aria-label="Board size">
+      <button class="mode-pill active" data-mode="3x3">3×3</button>
+      <button class="mode-pill" data-mode="4x4">4×4</button>
+      <button class="mode-pill" data-mode="5x5">5×5</button>
+    </section>
+
+    <section class="levels" aria-label="Difficulty">
+      <button class="level-pill" data-level="1">1</button>
+      <button class="level-pill" data-level="2">2</button>
+      <button class="level-pill" data-level="3">3</button>
+      <button class="level-pill" data-level="4">4</button>
+      <button class="level-pill" data-level="5">5</button>
+      <button class="level-pill" data-level="6">6</button>
+      <button class="level-pill" data-level="7">7</button>
+    </section>
+    <div class="level-name" id="levelName"></div>
+
+    <section class="board-wrap">
+      <div class="board" id="board" aria-label="Tic tac toe board"></div>
+
+      <div class="overlay" id="overlay" hidden>
+        <div class="overlay-inner">
+          <div class="overlay-title" id="overlayTitle"></div>
+          <div class="overlay-sub" id="overlaySub"></div>
+          <button class="btn btn-primary" id="againBtn">Play again</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="status" id="status"></div>
+
+    <div class="actions">
+      <label class="toggle">
+        <input type="checkbox" id="asOToggle" />
+        <span class="toggle-text">Play as <b id="asSymbol">X</b></span>
+      </label>
+      <button class="btn btn-ghost" id="newGameBtn">New game</button>
+    </div>
+  </main>
+
+  <button class="term-open" id="termOpen">&gt;_</button>
+  <aside class="terminal" id="terminal" aria-label="Model terminal" hidden>
+    <div class="term-bar">
+      <span id="termTitle">model</span>
+      <button id="termTrain">train</button>
+      <button id="termReset">reset</button>
+      <button id="termRestore">original</button>
+      <button id="termExport">export</button>
+      <button id="termClose" aria-label="Close">×</button>
+    </div>
+    <div class="term-log" id="termLog"></div>
+  </aside>
+
+  <script src="model.js"></script>
+  <script src="mcts.js"></script>
+  <script src="script.js"></script>
+  <script src="terminal.js"></script>
+</body>
+</html>
