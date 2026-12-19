@@ -13,4 +13,4 @@ Open `index.html`, or run `node server.js` and open `index.html` (this also save
 - `netlify/`, `package.json`: optional shared learning of 3×3 games on Netlify.
 - Corner terminal `>_`: shows the model's move scores, and `train` / `reset` / `original` / `export` act on the current mode.
 
-YOU CAN ALSO TRY IN THIS LINK: [https://trinhquocbinhnguyen212-lab.github.io/tictactoe/](https://trinhquocbinhnguyen212-lab.github.io/tic-tac-toe-local-ai-pro/)
+YOU CAN ALSO TRY IN THIS LINK: https://trinhquocbinhnguyen212-lab.github.io/tic-tac-toe-local-ai-pro/
