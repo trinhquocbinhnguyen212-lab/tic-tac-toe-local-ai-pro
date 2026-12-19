@@ -14,3 +14,5 @@ Open `index.html`, or run `node server.js` and open `index.html` (this also save
 - Corner terminal `>_`: shows the model's move scores, and `train` / `reset` / `original` / `export` act on the current mode.
 
 YOU CAN ALSO TRY IN THIS LINK: https://trinhquocbinhnguyen212-lab.github.io/tic-tac-toe-local-ai-pro/
+
+My 5x5 win logic is broken so you can try fix it im so lazy
