@@ -10,5 +10,5 @@ Open `index.html`, or run `node server.js` and open http://localhost:8080 (this 
 
 - `learned/`: what the bots learned (see `learned/README.md`).
 - `train/`: how the models were made (`mcts.c` makes training data, `train.py` trains).
+- `netlify/`, `package.json`: optional shared learning of 3×3 games on Netlify.
 - Corner terminal `>_`: shows the model's move scores, and `train` / `reset` / `original` / `export` act on the current mode.
-  `shot3.png`
