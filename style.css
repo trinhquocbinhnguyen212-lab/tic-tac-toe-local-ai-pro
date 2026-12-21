@@ -350,3 +350,5 @@ body {
   .app { padding: 20px 16px; gap: 14px; }
   .terminal { left: 16px; right: 16px; width: auto; height: min(36vh, 260px); }
 }
+/* solo mode: no bot, so hide the bot-only controls */
+.solo .levels, .solo .level-name, .solo #asOLabel { display: none; }

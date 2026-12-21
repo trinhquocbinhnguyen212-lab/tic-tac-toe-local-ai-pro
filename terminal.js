@@ -28,7 +28,7 @@ window.TERM = (() => {
     try { localStorage.setItem(OPEN_KEY, open ? "1" : ""); } catch {}
   }
 
-  const save = () => model && window.Store?.saveWeights?.(activeMode, model);
+  const save = () => model && Store.saveWeights(activeMode, model);
   const uniform = (best, cellCount = C) =>
     Array.from({ length: cellCount }, (_, i) => (best.includes(i) ? 1 / best.length : 0));
   const argmax = (p, allowed) => allowed.reduce((a, i) => (p[i] > p[a] ? i : a), allowed[0]);
@@ -218,6 +218,7 @@ window.TERM = (() => {
     const source = net?.source || "local";
     titleEl.textContent = `${m} · ${params} params`;
     log(`${m} model ready: ${params} parameters, weights from ${source}.`, "head");
+    log(Store.describe(), Store.serverOk ? "ok" : "warn");
   }
 
   trainBtn.addEventListener("click", () => {
@@ -248,12 +249,14 @@ window.TERM = (() => {
 
   el("termExport").addEventListener("click", () => {
     if (!model) return;
-    window.Store?.exportFiles?.(activeMode, model, myGames);
+    Store.exportFiles(activeMode, model, myGames);
     log(`exported weights_${activeMode}.json and games_${activeMode}.json. Put them in the learned/ folder.`, "head");
   });
 
   el("termClose").addEventListener("click", () => setOpen(false));
   opener.addEventListener("click", () => setOpen(true));
+
+  Store.onStatus = log;
 
   let open = false;
   try { open = !!localStorage.getItem(OPEN_KEY); } catch {}

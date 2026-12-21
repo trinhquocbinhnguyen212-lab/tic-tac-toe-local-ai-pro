@@ -3,7 +3,7 @@
 const MODES = {
   "3x3": { n: 3, k: 3 }, // 3 in a row on a 3x3 board
   "4x4": { n: 4, k: 4 }, // 4 in a row on a 4x4 board
-  "5x5": { n: 5, k: 4 }, // 4 in a row on a 5x5 board
+  "5x5": { n: 5, k: 5 }, // 5 in a row on a 5x5 board
 };
 const HIDDEN = 256;
 
@@ -125,24 +125,51 @@ class Net {
   }
 }
 
-/* ---------- storage: browser first, the learned/ folder when a server is running ---------- */
+/* ---------- storage ----------
+   Always: this browser (localStorage).
+   Also, when available: the learned/ folder through `node server.js`,
+   use export to download them. */
 const Store = {
-  serverOk: null, // null = not tried yet
+  serverOk: null, // null = not checked yet
+  onStatus: null, // the terminal sets this to show messages
+  say(msg, cls) { this.onStatus?.(msg, cls); },
 
   read(key) { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } },
-  write(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} },
+  write(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; }
+  },
+
+  /* is `node server.js` running? */
+  async detect() {
+    if (this.serverOk !== null) return;
+    try {
+      const r = await fetch("api/status", { cache: "no-store" });
+      this.serverOk = r.ok && (r.headers.get("content-type") || "").includes("json");
+    } catch { this.serverOk = false; }
+  },
+
+  describe() {
+    if (this.serverOk) return "saving to: this browser + learned/ folder (node server).";
+    return "saving to: this browser. Use export to download files for learned/.";
+  },
 
   push(mode, kind, data) {
-    if (this.serverOk === false || typeof fetch !== "function") return;
-    fetch("/api/save", {
+    if (!this.serverOk) return;
+    fetch("api/save", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ mode, kind, data }),
-    }).then((r) => (this.serverOk = r.ok), () => (this.serverOk = false));
+    }).then((r) => { if (!r.ok) this.say(`server refused ${kind}_${mode}.json (${r.status})`, "warn"); },
+            () => this.say("server not reachable any more", "warn"));
+  },
+
+  record(mode, net) {
+    return { mode, params: net.params, updated: new Date().toISOString(), b64: net.toB64() };
   },
 
   /* newest of: this browser, learned/weights_<mode>.json, the built-in model */
   async loadWeights(mode, net) {
+    await this.detect();
     const found = [];
     const local = this.read(`ttt_w_${mode}`);
     if (local?.b64) found.push({ ...local, from: "this browser" });
@@ -158,30 +185,35 @@ const Store = {
   },
 
   saveWeights(mode, net) {
-    const record = { mode, params: net.params, updated: new Date().toISOString(), b64: net.toB64() };
-    this.write(`ttt_w_${mode}`, record);
+    const record = this.record(mode, net);
+    if (!this.write(`ttt_w_${mode}`, record)) this.say("this browser's storage is full: the model was not kept here", "warn");
     this.push(mode, "weights", record);
   },
 
-  async loadGames(mode) {
+  loadGames(mode) {
     const local = this.read(`ttt_games_${mode}`);
-    if (Array.isArray(local) && local.length) return local;
+    return Array.isArray(local) ? local : [];
+  },
+
+  /* games already committed to learned/ (shared by everyone who opens the page) */
+  async remoteGames(mode) {
     try {
       const r = await fetch(`learned/games_${mode}.json`, { cache: "no-store" });
-      if (r.ok) return await r.json();
+      if (r.ok) { const list = await r.json(); if (Array.isArray(list)) return list; }
     } catch {}
     return [];
   },
 
-  saveGames(mode, games) {
-    this.write(`ttt_games_${mode}`, games);
-    this.push(mode, "games", games);
+  /* one finished game: `all` is the full list kept in this browser */
+  addGame(mode, game, all) {
+    if (!this.write(`ttt_games_${mode}`, all)) this.say("this browser's storage is full: games were not kept here", "warn");
+    this.push(mode, "games", [game]);
   },
 
-  /* for static hosting: download the files to copy into learned/ */
+  /* download the files to copy into learned/ by hand */
   exportFiles(mode, net, games) {
     const files = {
-      [`weights_${mode}.json`]: { mode, params: net.params, updated: new Date().toISOString(), b64: net.toB64() },
+      [`weights_${mode}.json`]: this.record(mode, net),
       [`games_${mode}.json`]: games,
     };
     for (const [name, data] of Object.entries(files)) {
@@ -193,6 +225,8 @@ const Store = {
     }
   },
 };
+// top-level const/class are not window properties: expose them for the other scripts
+Object.assign(window, { Store, Net, SYM, MODES });
 
 /* ---------- loading the model of a mode ---------- */
 const nets = {};

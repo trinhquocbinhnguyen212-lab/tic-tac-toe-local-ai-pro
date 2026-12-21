@@ -5,7 +5,7 @@ const LEVEL_NAMES = ["Rookie", "Casual", "Chill", "Sharp", "Cunning", "Expert", 
 const FALLBACK_MODES = {
   "3x3": { n: 3, k: 3 },
   "4x4": { n: 4, k: 4 },
-  "5x5": { n: 5, k: 4 },
+  "5x5": { n: 5, k: 5 },
 };
 
 function fallbackSym(n) {
@@ -47,6 +47,10 @@ let level = 4;
 let lastBotMoveAt = 0;
 const allScores = {};
 let scores = { you: 0, draw: 0, bot: 0 };
+/* solo = two people on the same screen, X and O take turns, no bot and no learning */
+let solo = false;
+let soloTurn = "X";
+const soloScores = { you: 0, draw: 0, bot: 0 };
 let winCells = [];
 let gameId = 0;
 let history = [];
@@ -102,7 +106,7 @@ function updateStatus(html) {
   statusEl.innerHTML = html;
 }
 
-const readyText = () => `${mode} · Level ${level} · ${LEVEL_NAMES[level - 1]} — your move.`;
+const readyText = () => solo ? `${mode} · Solo — ${soloTurn} to move.` : `${mode} · Level ${level} · ${LEVEL_NAMES[level - 1]} — your move.`;
 
 function buildBoard() {
   boardEl.innerHTML = "";
@@ -128,6 +132,7 @@ function newGame() {
   gameOver = false;
   busy = false;
   humanTurn = true;
+  soloTurn = "X";
   cells.forEach((el) => {
     el.textContent = "";
     el.classList.remove("x", "o", "win", "pop");
@@ -138,7 +143,14 @@ function newGame() {
 }
 
 function onCellClick(i) {
-  if (!modelReady || gameOver || busy || board[i] || !humanTurn) return;
+  if ((!modelReady && !solo) || gameOver || busy || board[i] || !humanTurn) return;
+  if (solo) {
+    setCell(i, soloTurn);
+    const r = winnerOf(board);
+    if (r) return endSolo(r);
+    soloTurn = soloTurn === "X" ? "O" : "X";
+    return updateStatus(readyText());
+  }
   humanTurn = false;
   setCell(i, humanSym);
   const res = winnerOf(board);
@@ -162,6 +174,20 @@ function onCellClick(i) {
       boardEl.classList.remove("locked");
       updateStatus(`Your move.`);
     });
+}
+
+function endSolo(res) {
+  gameOver = true;
+  if (res.sym === "draw") {
+    scores.draw++;
+    showOverlay("It's a draw!", "Nobody wins this round.", "draw");
+  } else {
+    if (res.sym === "X") scores.you++; else scores.bot++;
+    winCells = res.line || [];
+    cells.forEach((el, i) => el.classList.toggle("win", winCells.includes(i)));
+    showOverlay(`${res.sym} wins! 🎉`, "Nice game.", "win");
+  }
+  renderScores();
 }
 
 function endGame(res) {
@@ -244,7 +270,6 @@ function solve(b, me, opp) {
 }
 
 /* ---------- learning your habits (3x3 only) ---------- */
-const SYNC_URL = "/.netlify/functions/learn";
 let myGames = [];
 let myStats = new Map();
 let sharedStats = new Map();
@@ -293,30 +318,19 @@ function learnGame(snapshot) {
   if (snapshot.mode === mode) {
     myGames.push(game);
     myGames = myGames.slice(-2000);
-    window.Store?.saveGames?.(snapshot.mode, myGames);
+    Store.addGame(snapshot.mode, game, myGames);
   }
   if (snapshot.mode !== "3x3") return;
   countGame(myStats, game, snapshot.C, snapshot.humanSym, snapshot.botSym, symFn(snapshot.N));
-  fetch(SYNC_URL, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ moves: game }),
-  }).catch(() => {});
 }
 
 async function loadHabits(targetMode = mode) {
-  const loaded = (await window.Store?.loadGames?.(targetMode)) || [];
-  if (targetMode !== mode) return;
-  myGames = Array.isArray(loaded) ? loaded.slice(-2000) : [];
+  myGames = Store.loadGames(targetMode).slice(-2000);
   if (targetMode !== "3x3") return;
   myStats = statsFrom(myGames, C, humanSym, botSym, SYMMETRIES);
-  try {
-    const resp = await fetch(SYNC_URL);
-    if (resp.ok) {
-      const data = await resp.json();
-      if (Array.isArray(data?.games)) sharedStats = statsFrom(data.games, C, humanSym, botSym, SYMMETRIES);
-    }
-  } catch {}
+  // games committed to learned/ are shared by everyone who opens the page
+  const shared = await Store.remoteGames(targetMode);
+  if (targetMode === mode) sharedStats = statsFrom(shared, C, humanSym, botSym, SYMMETRIES);
 }
 
 function trapScore(i) {
@@ -390,7 +404,7 @@ async function setMode(m) {
   C = N * N;
   LINES = buildLines(N, K);
   SYMMETRIES = symFn(N);
-  scores = allScores[m] ||= { you: 0, draw: 0, bot: 0 };
+  scores = solo ? soloScores : (allScores[m] ||= { you: 0, draw: 0, bot: 0 });
   document.querySelectorAll(".mode-pill").forEach((p) => p.classList.toggle("active", p.dataset.mode === m));
   modelReady = false;
   buildBoard();
@@ -439,6 +453,17 @@ $("asOToggle").addEventListener("change", (e) => {
   const asO = e.target.checked;
   [humanSym, botSym] = asO ? ["O", "X"] : ["X", "O"];
   $("asSymbol").textContent = humanSym;
+  newGame();
+});
+
+$("soloToggle").addEventListener("change", (e) => {
+  solo = e.target.checked;
+  document.body.classList.toggle("solo", solo);
+  scores = solo ? soloScores : (allScores[mode] ||= { you: 0, draw: 0, bot: 0 });
+  const labels = document.querySelectorAll(".score-label");
+  labels[0].textContent = solo ? "X" : "You";
+  labels[2].textContent = solo ? "O" : "Bot";
+  renderScores();
   newGame();
 });
 
