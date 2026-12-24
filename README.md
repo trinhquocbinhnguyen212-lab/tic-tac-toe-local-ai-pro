@@ -13,7 +13,7 @@
 
 ## Modes
 - **vs bot**: levels 1-7, pick X or O. The bot learns from every game and when you press **train** in the terminal.
-- **Solo (2 players)**: tick *Solo (2 players)*. Two people share the screen, X and O take turns, no bot and no learning. It has its own X / Draws / O score.
+- **Two players**: tick *Solo (2 players)*. Two people share the screen, X and O take turns, no bot and no learning. It has its own X / Draws / O score.
 
 ## Where learning is saved
 The terminal (`>_`) prints `saving to: ...` when a model loads.
@@ -25,3 +25,5 @@ When the page loads it uses the newest of: this browser, `learned/` on the site,
 
 ## Folders
 - `train/`: `mcts.c` makes training data, `train.py` trains (`./mcts 5 5 1500 30000 1 data/5x5_a.bin`, `python3 train.py 5x5 270`).
+
+virustotal scan https://www.virustotal.com/gui/file/e0f80d26bef0dbc01d8a300cb5429bcb7b5ac83980b2bbe3c016b45319922525?nocache=1

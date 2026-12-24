@@ -13,18 +13,29 @@ window.TERM = (() => {
   let round = 0;
 
   function log(text, cls = "") {
+    const follow = output.scrollHeight - output.scrollTop - output.clientHeight < 24;
     const line = document.createElement("div");
     line.className = cls;
-    line.textContent = text;
+    if (text instanceof Node) line.append(text);
+    else line.textContent = text;
     output.append(line);
     while (output.childElementCount > 200) output.firstChild.remove();
-    output.scrollTop = output.scrollHeight;
+    if (follow) output.scrollTop = output.scrollHeight;
   }
 
   function setOpen(open) {
+    const changed = panel.hidden === open;
+    document.body.classList.toggle("with-terminal", open);
+    opener.setAttribute("aria-expanded", String(open));
     panel.hidden = !open;
     opener.hidden = open;
     output.scrollTop = output.scrollHeight;
+    if (changed) {
+      const target = open ? el("termClose") : opener;
+      target.focus({ preventScroll: true });
+      if (matchMedia("(max-width: 900px)").matches)
+        (open ? panel : document.querySelector("main")).scrollIntoView({ block: "center" });
+    }
     try { localStorage.setItem(OPEN_KEY, open ? "1" : ""); } catch {}
   }
 
@@ -158,7 +169,7 @@ window.TERM = (() => {
 
   function stop() {
     training = false;
-    trainBtn.textContent = "train";
+    trainBtn.textContent = "Train";
     save();
   }
 
@@ -169,7 +180,13 @@ window.TERM = (() => {
     log(`> bot (${sym}) to move`, "head");
     ranked.forEach((i) => {
       const pct = Math.round((p[i] || 0) * 100);
-      log(`  cell ${String(i + 1).padStart(2)} ${"█".repeat(Math.round(pct / 10)).padEnd(10, "·")} ${pct}%`);
+      const bar = document.createElement("progress");
+      bar.max = 100;
+      bar.value = pct;
+      bar.setAttribute("aria-label", "Cell " + (i + 1));
+      const row = document.createDocumentFragment();
+      row.append("Cell " + String(i + 1).padStart(2, "0") + " ", bar, pct + "%");
+      log(row, "move-score");
     });
     log(`  pick cell ${chosen + 1}: ${why}`, "ok");
   }
@@ -225,7 +242,7 @@ window.TERM = (() => {
     if (!model) return;
     if (training) return stop();
     training = true;
-    trainBtn.textContent = "stop";
+    trainBtn.textContent = "Stop";
     log(activeMode === "3x3" ? "training on the solver's answers..." : "self-play, graded by tree search...", "head");
     setTimeout(activeMode === "3x3" ? trainRound3 : trainRoundBig, 50);
   });
@@ -256,6 +273,9 @@ window.TERM = (() => {
   el("termClose").addEventListener("click", () => setOpen(false));
   opener.addEventListener("click", () => setOpen(true));
 
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && !panel.hidden && !document.querySelector("dialog[open]")) setOpen(false);
+  });
   Store.onStatus = log;
 
   let open = false;

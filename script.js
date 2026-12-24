@@ -99,6 +99,9 @@ function setCell(i, sym) {
   history.push(i);
   const el = cells[i];
   el.textContent = sym;
+  el.disabled = true;
+  el.setAttribute("aria-label", "Cell " + (i + 1) + ", " + sym);
+  tone(sym === "X" ? 490 : 345);
   el.classList.add(sym === "X" ? "x" : "o", "pop");
 }
 
@@ -106,7 +109,10 @@ function updateStatus(html) {
   statusEl.innerHTML = html;
 }
 
-const readyText = () => solo ? `${mode} · Solo — ${soloTurn} to move.` : `${mode} · Level ${level} · ${LEVEL_NAMES[level - 1]} — your move.`;
+const readyText = () => {
+  const symbol = solo ? soloTurn : humanSym;
+  return '<i class="mark ' + symbol.toLowerCase() + '"></i>' + (solo ? symbol + "’s turn" : "Your turn");
+};
 
 function buildBoard() {
   boardEl.innerHTML = "";
@@ -133,12 +139,18 @@ function newGame() {
   busy = false;
   humanTurn = true;
   soloTurn = "X";
-  cells.forEach((el) => {
+  cells.forEach((el, i) => {
+    el.setAttribute("aria-label", "Cell " + (i + 1));
     el.textContent = "";
+    el.disabled = false;
     el.classList.remove("x", "o", "win", "pop");
   });
   overlay.hidden = true;
   boardEl.classList.remove("locked");
+  const left = solo ? "X" : humanSym;
+  $("player").className = "mark " + left.toLowerCase();
+  $("rival").className = "mark " + (left === "X" ? "o" : "x");
+  $("summary").textContent = mode.replace("x", "×") + " · " + (solo ? "2 players" : LEVEL_NAMES[level - 1]);
   updateStatus(readyText());
 }
 
@@ -226,6 +238,8 @@ function showOverlay(title, sub, cls) {
   overlaySub.textContent = sub;
   overlayTitle.className = "overlay-title " + cls;
   overlay.hidden = false;
+  updateStatus("Round over");
+  $("againBtn").focus({preventScroll:true});
 }
 
 function renderScores() {
@@ -410,10 +424,11 @@ async function setMode(m) {
   buildBoard();
   renderScores();
   newGame();
-  updateStatus(`<span class="thinking">Loading the ${m} model…</span>`);
+  if (!solo) updateStatus(`<span class="thinking">Loading the ${m} model…</span>`);
   try {
     if (typeof getNet !== "function") throw new Error("getNet is not defined");
     const loaded = await getNet(m);
+    if (token !== modeToken) return;
     await loadHabits(m);
     if (token !== modeToken) return;
     net = loaded;
@@ -423,7 +438,7 @@ async function setMode(m) {
   }
   modelReady = true;
   window.TERM?.onMode(m, net);
-  newGame();
+  if (!solo) newGame();
 }
 
 /* ---------- events ---------- */
@@ -461,12 +476,55 @@ $("soloToggle").addEventListener("change", (e) => {
   document.body.classList.toggle("solo", solo);
   scores = solo ? soloScores : (allScores[mode] ||= { you: 0, draw: 0, bot: 0 });
   const labels = document.querySelectorAll(".score-label");
-  labels[0].textContent = solo ? "X" : "You";
-  labels[2].textContent = solo ? "O" : "Bot";
+  labels[0].textContent = solo ? "P1" : "You";
+  labels[2].textContent = solo ? "P2" : "Bot";
   renderScores();
   newGame();
 });
 
+const settings = document.querySelector("dialog");
+$("settingsBtn").onclick = () => settings.showModal();
+settings.onclick = e => {
+  const box = settings.getBoundingClientRect();
+  if (e.target === settings && (e.clientX < box.left || e.clientX > box.right ||
+      e.clientY < box.top || e.clientY > box.bottom)) settings.close();
+};
+let audio;
+function tone(hz) {
+  if ($("sound").ariaPressed !== "true" || !window.AudioContext) return;
+  try {
+    audio ||= new AudioContext();
+    const osc = audio.createOscillator(), gain = audio.createGain(), t = audio.currentTime;
+    osc.frequency.setValueAtTime(hz, t);
+    osc.frequency.exponentialRampToValueAtTime(hz * 1.5, t + .09);
+    gain.gain.setValueAtTime(.075, t);
+    gain.gain.exponentialRampToValueAtTime(.001, t + .15);
+    osc.connect(gain).connect(audio.destination);
+    osc.start(); osc.stop(t + .16);
+  } catch {}
+}
+$("sound").onclick = e => {
+  const button = e.currentTarget;
+  button.ariaPressed = String(button.ariaPressed !== "true");
+  tone(600);
+};
+
 /* ---------- init ---------- */
 selectLevel();
 window.addEventListener("load", () => setMode(mode));
+// Reuse the same controls so switching themes never restarts a round.
+const themePicker = $("theme");
+function applyTheme(theme) {
+  if (!["classic", "pixel", "comic"].includes(theme)) theme = "comic";
+  themePicker.value = theme;
+  document.body.dataset.theme = theme;
+  if (theme === "classic") $("classicOptions").append($("boardOptions"));
+  else $("asOLabel").before($("boardOptions"));
+}
+let initialTheme;
+try { initialTheme = localStorage.getItem("ttt_theme"); } catch {}
+applyTheme(initialTheme);
+themePicker.addEventListener("change", () => {
+  applyTheme(themePicker.value);
+  try { localStorage.setItem("ttt_theme", themePicker.value); } catch {}
+});

@@ -1,95 +1,134 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tic Tac Toe — AI Bot</title>
-  <link rel="stylesheet" href="style.css" />
-</head>
-<body>
-  <div class="bg-blob bg-blob-1"></div>
-  <div class="bg-blob bg-blob-2"></div>
-
-  <main class="app">
-    <header class="topbar">
-      <h1 class="logo">Tic&nbsp;Tac&nbsp;<span>Toe</span></h1>
-    </header>
-
-    <section class="scores" aria-label="Score">
-      <div class="score-card">
-        <div class="score-label">You</div>
-        <div class="score-value" id="scoreHuman">0</div>
-      </div>
-      <div class="score-card score-card-draw">
-        <div class="score-label">Draws</div>
-        <div class="score-value" id="scoreDraw">0</div>
-      </div>
-      <div class="score-card">
-        <div class="score-label">Bot</div>
-        <div class="score-value" id="scoreBot">0</div>
-      </div>
-    </section>
-
-    <section class="modes" aria-label="Board size">
-      <button class="mode-pill active" data-mode="3x3">3×3</button>
-      <button class="mode-pill" data-mode="4x4">4×4</button>
-      <button class="mode-pill" data-mode="5x5">5×5</button>
-    </section>
-
-    <section class="levels" aria-label="Difficulty">
-      <button class="level-pill" data-level="1">1</button>
-      <button class="level-pill" data-level="2">2</button>
-      <button class="level-pill" data-level="3">3</button>
-      <button class="level-pill" data-level="4">4</button>
-      <button class="level-pill" data-level="5">5</button>
-      <button class="level-pill" data-level="6">6</button>
-      <button class="level-pill" data-level="7">7</button>
-    </section>
-    <div class="level-name" id="levelName"></div>
-
-    <section class="board-wrap">
-      <div class="board" id="board" aria-label="Tic tac toe board"></div>
-
-      <div class="overlay" id="overlay" hidden>
-        <div class="overlay-inner">
-          <div class="overlay-title" id="overlayTitle"></div>
-          <div class="overlay-sub" id="overlaySub"></div>
-          <button class="btn btn-primary" id="againBtn">Play again</button>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tic Tac Toe — AI Bot</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <label class="theme-picker">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v11H3zM8 20h8m-4-5v5"/></svg>
+      <select id="theme" aria-label="Interface theme">
+        <option value="comic">Comic</option>
+        <option value="classic">Classic</option>
+        <option value="pixel">Pixel</option>
+      </select>
+    </label>
+    <nav aria-label="Tools">
+      <button id="sound" aria-label="Sound" title="Sound" aria-pressed="true">
+        <svg viewBox="0 0 24 24">
+          <path d="M3 9h4l5-5v16l-5-5H3Z" />
+          <path class="on" d="M16 8q4 4 0 8m3-11q7 7 0 14" />
+          <path class="off" d="m16 10 5 5m0-5-5 5" />
+        </svg>
+      </button>
+      <button id="termOpen" aria-controls="terminal" aria-label="Model terminal" title="Model terminal">
+        <svg viewBox="0 0 24 24"><path d="m4 6 6 6-6 6m9 0h7" /></svg>
+      </button>
+    </nav>
+    <main>
+      <h1 aria-label="Tic Tac Toe">
+        <span>Tic</span> <span>Tac</span> <span>Toe</span>
+      </h1>
+      <section class="scores" aria-label="Score">
+        <div>
+          <i id="player" class="mark x"></i><span class="score-label">You</span
+          ><b id="scoreHuman">0</b>
         </div>
+        <div><span class="score-label">Draws</span><b id="scoreDraw">0</b></div>
+        <div>
+          <i id="rival" class="mark o"></i><span class="score-label">Bot</span
+          ><b id="scoreBot">0</b>
+        </div>
+      </section>
+      <div id="classicOptions"></div>
+      <div class="arena">
+        <section class="board-wrap">
+          <div class="board" id="board" aria-label="Tic tac toe board"></div>
+
+          <div class="overlay" id="overlay" hidden>
+            <div class="overlay-inner">
+              <div class="overlay-title" id="overlayTitle"></div>
+              <div class="overlay-sub" id="overlaySub"></div>
+              <button class="btn btn-primary" id="againBtn">Play again</button>
+            </div>
+          </div>
+        </section>
       </div>
-    </section>
+      <div id="status" role="status"></div>
+      <div class="actions">
+        <button
+          id="settingsBtn"
+          aria-label="Game settings"
+          aria-haspopup="dialog"
+        >
+          <svg viewBox="0 0 24 24">
+            <path d="M3 7h4m5 0h9M3 17h9m5 0h4" />
+            <circle cx="9.5" cy="7" r="2.5" />
+            <circle cx="14.5" cy="17" r="2.5" />
+          </svg>
+          <span id="summary">3×3 · Sharp</span>
+        </button>
+        <button id="newGameBtn">
+          <svg viewBox="0 0 24 24">
+            <path d="M4 4v6h6M4 10a8.3 8.3 0 1 1 .6 6" /></svg
+          >New game
+        </button>
+      </div>
+    </main>
+    <dialog aria-labelledby="config">
+      <form method="dialog">
+        <h2 id="config">Game settings</h2>
+        <button aria-label="Close settings">×</button>
+      </form>
+      <div id="boardOptions"><h3>Board size</h3>
+      <section class="modes" aria-label="Board size">
+        <button class="mode-pill active" data-mode="3x3">3×3</button>
+        <button class="mode-pill" data-mode="4x4">4×4</button>
+        <button class="mode-pill" data-mode="5x5">5×5</button>
+      </section>
 
-    <div class="status" id="status"></div>
-
-    <div class="actions">
+      <h3 class="level-name">Difficulty <span id="levelName"></span></h3>
+      <section class="levels" aria-label="Difficulty">
+        <button class="level-pill" data-level="1">1</button>
+        <button class="level-pill" data-level="2">2</button>
+        <button class="level-pill" data-level="3">3</button>
+        <button class="level-pill" data-level="4">4</button>
+        <button class="level-pill" data-level="5">5</button>
+        <button class="level-pill" data-level="6">6</button>
+        <button class="level-pill" data-level="7">7</button>
+      </section>
+      </div>
       <label class="toggle" id="asOLabel">
         <input type="checkbox" id="asOToggle" />
         <span class="toggle-text">Play as <b id="asSymbol">X</b></span>
       </label>
       <label class="toggle">
         <input type="checkbox" id="soloToggle" />
-        <span class="toggle-text">Solo (2 players)</span>
+        <span class="toggle-text">Two players</span>
       </label>
-      <button class="btn btn-ghost" id="newGameBtn">New game</button>
-    </div>
-  </main>
 
-  <button class="term-open" id="termOpen">&gt;_</button>
-  <aside class="terminal" id="terminal" aria-label="Model terminal" hidden>
-    <div class="term-bar">
-      <span id="termTitle">model</span>
-      <button id="termTrain">train</button>
-      <button id="termReset">reset</button>
-      <button id="termRestore">original</button>
-      <button id="termExport">export</button>
-      <button id="termClose" aria-label="Close">×</button>
-    </div>
-    <div class="term-log" id="termLog"></div>
-  </aside>
+      <small>Changing a setting starts a new round.</small>
+    </dialog>
+    <aside class="terminal" id="terminal" aria-label="Model terminal" hidden>
+      <header class="term-bar">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 6 6 6-6 6m9 0h7"/></svg>
+        <div><h2>Model terminal</h2><span id="termTitle">Loading…</span></div>
+        <button id="termClose" aria-label="Close terminal">×</button>
+      </header>
+      <div class="term-log" id="termLog" tabindex="0" role="region" aria-label="Activity log"></div>
+      <div class="term-tools">
+        <button id="termTrain">Train</button>
+        <button id="termExport">Export</button>
+        <button id="termRestore" title="Restore original model">Restore</button>
+        <button id="termReset" title="Reset to random weights">Reset</button>
+      </div>
+    </aside>
 
-  <script src="model.js"></script>
-  <script src="mcts.js"></script>
-  <script src="script.js"></script>
-  <script src="terminal.js"></script>
-</body>
+    <script src="model.js"></script>
+    <script src="mcts.js"></script>
+    <script src="script.js"></script>
+    <script src="terminal.js"></script>
+  </body>
 </html>
