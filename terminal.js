@@ -33,7 +33,7 @@ window.TERM = (() => {
     if (changed) {
       const target = open ? el("termClose") : opener;
       target.focus({ preventScroll: true });
-      if (matchMedia("(max-width: 900px)").matches)
+      if (matchMedia("(max-width: 900px), (orientation: landscape) and (max-height: 550px)").matches)
         (open ? panel : document.querySelector("main")).scrollIntoView({ block: "center" });
     }
     try { localStorage.setItem(OPEN_KEY, open ? "1" : ""); } catch {}
